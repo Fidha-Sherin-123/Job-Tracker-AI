@@ -1,0 +1,22 @@
+# Python
+backend/venv/
+__pycache__/
+*.py[cod]
+backend/instance/*.db
+backend/.env
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Uploaded resumes (keep the folder, ignore the files)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Editors
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
