@@ -11,6 +11,7 @@ from sqlalchemy import or_
 
 from extensions import db
 from models import JobApplication
+from request_utils import json_object
 
 applications_bp = Blueprint(
     "applications", __name__, url_prefix="/api/applications"
@@ -54,7 +55,11 @@ def _validate_payload(data):
         data.get("next_action"), "next_action", "Next action", errors, 200
     )
 
-    status = (data.get("status") or "Applied").strip()
+    raw_status = data.get("status")
+    if raw_status in (None, ""):
+        status = "Applied"
+    else:
+        status = raw_status.strip() if isinstance(raw_status, str) else ""
     if status not in JobApplication.STATUSES:
         errors["status"] = "Choose a valid application status."
 
@@ -261,7 +266,7 @@ def stats():
 @applications_bp.post("")
 @jwt_required()
 def create_application():
-    data = request.get_json(silent=True) or {}
+    data = json_object()
     values, errors = _validate_payload(data)
 
     if errors:
@@ -281,7 +286,7 @@ def update_application(application_id):
     if application is None:
         return jsonify({"error": "Application not found."}), 404
 
-    data = request.get_json(silent=True) or {}
+    data = json_object()
     values, errors = _validate_payload(data)
 
     if errors:

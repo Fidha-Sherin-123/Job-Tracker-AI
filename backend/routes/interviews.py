@@ -5,6 +5,7 @@ from flask_jwt_extended import current_user, jwt_required
 
 from extensions import db
 from models import InterviewSession, JobApplication
+from request_utils import json_object
 from services.interview_prep import generate_questions
 
 interviews_bp = Blueprint("interviews", __name__, url_prefix="/api/interviews")
@@ -57,7 +58,7 @@ def get_session(session_id):
 @interviews_bp.post("")
 @jwt_required()
 def create_session():
-    data = request.get_json(silent=True) or {}
+    data = json_object()
 
     try:
         application_id = int(data.get("application_id"))
@@ -120,7 +121,7 @@ def update_progress(session_id):
     if session is None:
         return jsonify({"error": "Preparation session not found."}), 404
 
-    data = request.get_json(silent=True) or {}
+    data = json_object()
     practiced = data.get("practiced")
     if not isinstance(practiced, list):
         return jsonify({"error": "practiced must be a list of question numbers."}), 400

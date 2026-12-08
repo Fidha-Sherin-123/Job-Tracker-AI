@@ -1,23 +1,64 @@
-# Python
+# ---------------------------------------------------------------------------
+# Python / Flask
+# ---------------------------------------------------------------------------
 backend/venv/
+venv/
+.venv/
 __pycache__/
 *.py[cod]
-backend/instance/*.db
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Secrets and environment files (never commit real values)
+# ---------------------------------------------------------------------------
+.env
+.env.local
+.env.*.local
 backend/.env
 frontend/.env
+frontend/.env.local
+frontend/.env.*.local
 
-# Node
-frontend/node_modules/
-frontend/dist/
+# Example files are safe to commit.
+!.env.example
+!backend/.env.example
+!frontend/.env.example
 
-# Uploaded resumes (keep the folder, ignore the files)
+# ---------------------------------------------------------------------------
+# Database and uploaded resumes (runtime data, not source code)
+# ---------------------------------------------------------------------------
+backend/instance/
+*.db
+*.sqlite3
 backend/uploads/*
 !backend/uploads/.gitkeep
 
-# Editors
+# ---------------------------------------------------------------------------
+# Node / Vite
+# ---------------------------------------------------------------------------
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---------------------------------------------------------------------------
+# Editors and operating systems
+# ---------------------------------------------------------------------------
 .vscode/
 .idea/
-
-# OS
 .DS_Store
 Thumbs.db
+*.swp
+
+# ---------------------------------------------------------------------------
+# Local scratch files
+# ---------------------------------------------------------------------------
+*.tmp
+*.bak

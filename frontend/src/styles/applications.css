@@ -196,6 +196,21 @@
 .actions-col {
   width: 96px;
   text-align: right;
+  /* Keep the row actions visible when the table scrolls sideways. */
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--white);
+  box-shadow: -10px 0 14px -14px rgba(15, 23, 42, 0.45);
+}
+
+.apps-table th.actions-col {
+  background: var(--slate-50);
+  z-index: 2;
+}
+
+.apps-table tbody tr:hover td.actions-col {
+  background: #f8fafc;
 }
 
 .row-actions {

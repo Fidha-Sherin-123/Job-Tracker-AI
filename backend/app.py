@@ -1,5 +1,6 @@
 """JobTrack AI - Flask backend entry point."""
 
+import os
 import sqlite3
 from pathlib import Path
 
@@ -116,4 +117,11 @@ def create_app() -> Flask:
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    # Debug mode is convenient locally; set FLASK_DEBUG=0 to disable it.
+    debug = os.getenv("FLASK_DEBUG", "1").strip().lower() not in {
+        "0",
+        "false",
+        "no",
+        "off",
+    }
+    app.run(host="127.0.0.1", port=5000, debug=debug)

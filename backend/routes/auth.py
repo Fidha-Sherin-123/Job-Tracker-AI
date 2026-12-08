@@ -2,7 +2,7 @@
 
 import re
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify
 from flask_jwt_extended import (
     create_access_token,
     current_user,
@@ -12,6 +12,7 @@ from flask_jwt_extended import (
 
 from extensions import db
 from models import TokenBlocklist, User
+from request_utils import json_object
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -25,11 +26,14 @@ def _token_for(user: User) -> str:
 
 @auth_bp.post("/register")
 def register():
-    data = request.get_json(silent=True) or {}
+    data = json_object()
 
-    full_name = (data.get("full_name") or "").strip()
-    email = (data.get("email") or "").strip().lower()
-    password = data.get("password") or ""
+    full_name = data.get("full_name")
+    full_name = full_name.strip() if isinstance(full_name, str) else ""
+    email = data.get("email")
+    email = email.strip().lower() if isinstance(email, str) else ""
+    password = data.get("password")
+    password = password if isinstance(password, str) else ""
 
     errors = {}
     if len(full_name) < 2:
@@ -62,9 +66,11 @@ def register():
 
 @auth_bp.post("/login")
 def login():
-    data = request.get_json(silent=True) or {}
-    email = (data.get("email") or "").strip().lower()
-    password = data.get("password") or ""
+    data = json_object()
+    email = data.get("email")
+    email = email.strip().lower() if isinstance(email, str) else ""
+    password = data.get("password")
+    password = password if isinstance(password, str) else ""
 
     if not email or not password:
         return jsonify({"error": "Email and password are required."}), 400
