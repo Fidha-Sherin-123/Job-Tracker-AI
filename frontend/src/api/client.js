@@ -1,0 +1,61 @@
+const TOKEN_KEY = 'jobtrack_token'
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY)
+}
+
+export function setToken(token) {
+  localStorage.setItem(TOKEN_KEY, token)
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY)
+}
+
+/**
+ * Small wrapper around fetch that:
+ * - prefixes /api (Vite forwards it to Flask)
+ * - attaches the JWT token
+ * - turns error responses into thrown Error objects
+ */
+export async function apiFetch(path, { method = 'GET', body, auth = true } = {}) {
+  const headers = {}
+
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+
+  const token = getToken()
+  if (auth && token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
+
+  const text = await response.text()
+  let data = null
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = { error: text }
+    }
+  }
+
+  if (!response.ok) {
+    const message =
+      data?.error ||
+      (data?.errors && Object.values(data.errors)[0]) ||
+      `Request failed (${response.status})`
+    const error = new Error(message)
+    error.status = response.status
+    error.data = data
+    throw error
+  }
+
+  return data
+}

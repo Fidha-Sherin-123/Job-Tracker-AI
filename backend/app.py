@@ -1,16 +1,25 @@
-"""JobTrack AI - Flask backend entry point.
-
-Stage 1 only contains a health-check endpoint. The health check opens the
-SQLite database to prove that the Flask server and SQLite are working.
-"""
+"""JobTrack AI - Flask backend entry point."""
 
 import sqlite3
 from pathlib import Path
 
 from flask import Flask, jsonify
-from flask_cors import CORS
+from sqlalchemy import event, text
+from sqlalchemy.engine import Engine
 
 from config import Config
+from extensions import cors, db, jwt
+from models import TokenBlocklist, User
+from routes.auth import auth_bp
+
+
+@event.listens_for(Engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
+    """SQLite ignores foreign keys unless this pragma is turned on."""
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 def create_app() -> Flask:
@@ -21,19 +30,33 @@ def create_app() -> Flask:
     Path(app.config["INSTANCE_DIR"]).mkdir(parents=True, exist_ok=True)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
 
-    CORS(app, origins=app.config["CORS_ORIGINS"])
+    db.init_app(app)
+    jwt.init_app(app)
+    cors.init_app(app, origins=app.config["CORS_ORIGINS"])
+
+    app.register_blueprint(auth_bp)
+
+    @jwt.user_lookup_loader
+    def load_user(_jwt_header, jwt_data):
+        return db.session.get(User, int(jwt_data["sub"]))
+
+    @jwt.token_in_blocklist_loader
+    def is_token_revoked(_jwt_header, jwt_payload):
+        return (
+            db.session.query(TokenBlocklist.id)
+            .filter_by(jti=jwt_payload["jti"])
+            .first()
+            is not None
+        )
 
     @app.get("/api/health")
     def health():
         """Report whether the API and the SQLite database are reachable."""
         database_ok = False
         try:
-            db_path = app.config["SQLALCHEMY_DATABASE_URI"].replace("sqlite:///", "")
-            connection = sqlite3.connect(db_path)
-            connection.execute("SELECT 1")
-            connection.close()
+            db.session.execute(text("SELECT 1"))
             database_ok = True
-        except sqlite3.Error:
+        except Exception:  # pragma: no cover - only hit when the DB is broken
             database_ok = False
 
         return jsonify(
@@ -41,6 +64,10 @@ def create_app() -> Flask:
             app="JobTrack AI",
             database="connected" if database_ok else "unavailable",
         )
+
+    # Create tables that do not exist yet (fine for local SQLite development).
+    with app.app_context():
+        db.create_all()
 
     return app
 

@@ -5,6 +5,7 @@ secrets never live inside the source code.
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -19,8 +20,11 @@ class Config:
     # Used by Flask to sign session data.
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
 
-    # Used later by Flask-JWT-Extended to sign login tokens.
+    # Used by Flask-JWT-Extended to sign login tokens.
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-jwt-secret-change-me")
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=24)
+    # Error responses use {"error": "..."} instead of the default {"msg": "..."}.
+    JWT_ERROR_MESSAGE_KEY = "error"
 
     # SQLite database file: backend/instance/jobtrack.db
     INSTANCE_DIR = BASE_DIR / "instance"
