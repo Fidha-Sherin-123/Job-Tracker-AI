@@ -4,7 +4,7 @@ import AppShell from '../components/AppShell'
 import ApplicationFormDialog from '../components/ApplicationFormDialog'
 import ConfirmDialog from '../components/ConfirmDialog'
 import StatusBadge from '../components/StatusBadge'
-import { deleteApplication, listApplications } from '../api/applications'
+import { deleteApplication, exportApplications, listApplications } from '../api/applications'
 import { STATUSES } from '../constants'
 import '../styles/applications.css'
 
@@ -30,6 +30,33 @@ function initials(name) {
     .join('')
 }
 
+function followUpInfo(application) {
+  if (!application.follow_up_date) return null
+
+  const [year, month, day] = application.follow_up_date.split('-').map(Number)
+  if (!year || !month || !day) return null
+
+  const due = new Date(year, month - 1, day)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const days = Math.round((due - today) / 86400000)
+
+  let label = formatDate(application.follow_up_date)
+  let tone = 'later'
+  if (days < 0) {
+    label = days === -1 ? 'Overdue by 1 day' : `Overdue by ${Math.abs(days)} days`
+    tone = 'overdue'
+  } else if (days === 0) {
+    label = 'Due today'
+    tone = 'today'
+  } else if (days <= 7) {
+    label = `In ${days} day${days === 1 ? '' : 's'}`
+    tone = 'soon'
+  }
+
+  return { label, tone, action: application.next_action }
+}
+
 export default function Applications() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [applications, setApplications] = useState([])
@@ -42,6 +69,7 @@ export default function Applications() {
   const [dialog, setDialog] = useState({ open: false, application: null })
   const [confirmTarget, setConfirmTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [toast, setToast] = useState(null)
 
   useEffect(() => {
@@ -143,6 +171,27 @@ export default function Applications() {
     }
   }
 
+  async function handleExport() {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const { blob, filename } = await exportApplications({ search, status })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      setToast({ type: 'success', message: 'CSV exported.' })
+    } catch (err) {
+      setToast({ type: 'error', message: err.message })
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <AppShell>
       <header className="topbar">
@@ -150,9 +199,32 @@ export default function Applications() {
           <p className="eyebrow">Workspace</p>
           <h1>Job applications</h1>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openCreate}>
-          + Add application
-        </button>
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleExport}
+            disabled={exporting || loading}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+            {exporting ? 'Exporting...' : 'Export CSV'}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={openCreate}>
+            + Add application
+          </button>
+        </div>
       </header>
 
       <section className="toolbar" aria-label="Search and filter">
@@ -275,6 +347,7 @@ export default function Applications() {
                     <th>Salary</th>
                     <th>Applied</th>
                     <th>Status</th>
+                    <th>Follow-up</th>
                     <th className="actions-col">
                       <span className="visually-hidden">Actions</span>
                     </th>
@@ -305,6 +378,29 @@ export default function Applications() {
                       </td>
                       <td>
                         <StatusBadge status={application.status} />
+                      </td>
+                      <td className="followup-cell">
+                        {(() => {
+                          const followUp = followUpInfo(application)
+                          if (!followUp) return <span className="muted">—</span>
+                          return (
+                            <div className="followup-cell-inner">
+                              <span
+                                className={`followup-badge ${followUp.tone}`}
+                              >
+                                {followUp.label}
+                              </span>
+                              {followUp.action && (
+                                <span
+                                  className="followup-action"
+                                  title={followUp.action}
+                                >
+                                  {followUp.action}
+                                </span>
+                              )}
+                            </div>
+                          )
+                        })()}
                       </td>
                       <td className="actions-col">
                         <div className="row-actions">

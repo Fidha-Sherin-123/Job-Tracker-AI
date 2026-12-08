@@ -191,6 +191,13 @@
   padding-bottom: 4px;
 }
 
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 /* ---- Welcome banner ---- */
 .welcome-card {
   display: flex;

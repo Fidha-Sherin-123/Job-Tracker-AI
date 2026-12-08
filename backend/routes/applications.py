@@ -1,9 +1,11 @@
 """Job application CRUD + dashboard statistics (per logged-in user)."""
 
 import calendar
+import csv
+import io
 from datetime import date
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 from flask_jwt_extended import current_user, jwt_required
 from sqlalchemy import or_
 
@@ -48,6 +50,9 @@ def _validate_payload(data):
         errors,
         10000,
     )
+    next_action = _clean_text(
+        data.get("next_action"), "next_action", "Next action", errors, 200
+    )
 
     status = (data.get("status") or "Applied").strip()
     if status not in JobApplication.STATUSES:
@@ -63,12 +68,24 @@ def _validate_payload(data):
             application_date = None
             errors["application_date"] = "Use a valid date (YYYY-MM-DD)."
 
+    raw_follow_up = data.get("follow_up_date")
+    if raw_follow_up in (None, ""):
+        follow_up_date = None
+    else:
+        try:
+            follow_up_date = date.fromisoformat(str(raw_follow_up))
+        except ValueError:
+            follow_up_date = None
+            errors["follow_up_date"] = "Use a valid follow-up date (YYYY-MM-DD)."
+
     values = {
         "company_name": company_name,
         "job_title": job_title,
         "location": location,
         "salary": salary,
         "job_description": job_description,
+        "next_action": next_action,
+        "follow_up_date": follow_up_date,
         "status": status,
         "application_date": application_date,
     }
@@ -81,9 +98,8 @@ def _owned_application(application_id):
     ).first()
 
 
-@applications_bp.get("")
-@jwt_required()
-def list_applications():
+def _filtered_application_query():
+    """Build the list query with the optional search/status filters."""
     query = JobApplication.query.filter_by(user_id=current_user.id)
 
     search = (request.args.get("search") or "").strip()
@@ -100,14 +116,77 @@ def list_applications():
 
     if status:
         if status not in JobApplication.STATUSES:
-            return jsonify({"error": "Unknown application status."}), 400
+            return None
         query = query.filter_by(status=status)
+
+    return query
+
+
+@applications_bp.get("")
+@jwt_required()
+def list_applications():
+    query = _filtered_application_query()
+    if query is None:
+        return jsonify({"error": "Unknown application status."}), 400
 
     applications = query.order_by(
         JobApplication.application_date.desc(), JobApplication.id.desc()
     ).all()
 
     return jsonify({"applications": [app.to_dict() for app in applications]})
+
+
+@applications_bp.get("/export")
+@jwt_required()
+def export_applications():
+    query = _filtered_application_query()
+    if query is None:
+        return jsonify({"error": "Unknown application status."}), 400
+
+    applications = query.order_by(
+        JobApplication.application_date.desc(), JobApplication.id.desc()
+    ).all()
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        [
+            "Company",
+            "Job title",
+            "Location",
+            "Salary",
+            "Applied on",
+            "Status",
+            "Next action",
+            "Follow-up date",
+            "Job description",
+            "Created at",
+        ]
+    )
+    for app in applications:
+        writer.writerow(
+            [
+                app.company_name,
+                app.job_title,
+                app.location or "",
+                app.salary or "",
+                app.application_date.isoformat() if app.application_date else "",
+                app.status,
+                app.next_action or "",
+                app.follow_up_date.isoformat() if app.follow_up_date else "",
+                (app.job_description or "").replace("\r\n", "\n"),
+                app.created_at.isoformat() if app.created_at else "",
+            ]
+        )
+
+    # The BOM helps Excel open UTF-8 files with symbols such as £ and €.
+    content = "\ufeff" + buffer.getvalue()
+    filename = f"job-applications-{date.today().isoformat()}.csv"
+    return Response(
+        content,
+        mimetype="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @applications_bp.get("/stats")
@@ -152,12 +231,29 @@ def stats():
         reverse=True,
     )[:5]
 
+    # Follow-ups that are overdue or due in the next two weeks. Finished
+    # applications (selected/rejected) are not reminders any more.
+    follow_ups = []
+    for application in applications:
+        if application.follow_up_date is None:
+            continue
+        if application.status not in ("Applied", "Interview"):
+            continue
+        days_until = (application.follow_up_date - today).days
+        if days_until <= 14:
+            item = application.to_dict()
+            item["days_until"] = days_until
+            follow_ups.append(item)
+
+    follow_ups.sort(key=lambda item: (item["follow_up_date"], item["id"]))
+
     return jsonify(
         {
             "total": len(applications),
             "by_status": by_status,
             "monthly": monthly,
             "recent": [app.to_dict() for app in recent],
+            "follow_ups": follow_ups[:5],
         }
     )
 

@@ -87,7 +87,7 @@
 
 .apps-table {
   width: 100%;
-  min-width: 960px;
+  min-width: 1080px;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -144,6 +144,53 @@
 
 .muted {
   color: var(--slate-400);
+}
+
+/* ---- Follow-up reminders ---- */
+.followup-cell {
+  max-width: 190px;
+}
+
+.followup-cell-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+
+.followup-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--slate-100);
+  color: var(--slate-700);
+}
+
+.followup-badge.overdue {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.followup-badge.today {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.followup-badge.soon {
+  background: var(--blue-50);
+  color: var(--blue-700);
+}
+
+.followup-action {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--slate-500);
 }
 
 .actions-col {
@@ -291,6 +338,16 @@
 @media (max-width: 640px) {
   .status-filter {
     flex: 1;
+  }
+
+  .topbar-actions {
+    width: 100%;
+  }
+
+  .topbar-actions .btn {
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
   }
 
   .toast {

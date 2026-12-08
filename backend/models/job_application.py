@@ -18,6 +18,8 @@ class JobApplication(db.Model):
     salary = db.Column(db.String(80))
     application_date = db.Column(db.Date, nullable=False, default=date.today)
     job_description = db.Column(db.Text)
+    next_action = db.Column(db.String(200), nullable=False, default="")
+    follow_up_date = db.Column(db.Date)
     status = db.Column(db.String(20), nullable=False, default="Applied")
     created_at = db.Column(
         db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
@@ -47,6 +49,10 @@ class JobApplication(db.Model):
                 self.application_date.isoformat() if self.application_date else None
             ),
             "job_description": self.job_description or "",
+            "next_action": self.next_action or "",
+            "follow_up_date": (
+                self.follow_up_date.isoformat() if self.follow_up_date else None
+            ),
             "status": self.status,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,

@@ -1,5 +1,9 @@
 const TOKEN_KEY = 'jobtrack_token'
 
+// In development this stays relative and Vite proxies /api to Flask.
+// For a deployed frontend, set VITE_API_URL (e.g. https://user.pythonanywhere.com/api).
+export const API_BASE = (import.meta.env?.VITE_API_URL || '/api').replace(/\/$/, '')
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY)
 }
@@ -38,7 +42,7 @@ export async function apiFetch(
     headers.Authorization = `Bearer ${token}`
   }
 
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method,
     headers,
     body: payload,

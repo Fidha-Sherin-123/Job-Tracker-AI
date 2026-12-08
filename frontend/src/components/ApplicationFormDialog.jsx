@@ -18,6 +18,8 @@ function emptyForm() {
     salary: '',
     application_date: todayISO(),
     status: 'Applied',
+    next_action: '',
+    follow_up_date: '',
     job_description: '',
   }
 }
@@ -30,6 +32,8 @@ function formFromApplication(application) {
     salary: application.salary || '',
     application_date: application.application_date || todayISO(),
     status: application.status || 'Applied',
+    next_action: application.next_action || '',
+    follow_up_date: application.follow_up_date || '',
     job_description: application.job_description || '',
   }
 }
@@ -265,6 +269,42 @@ export default function ApplicationFormDialog({
                 <span className="field-error">{errors.status}</span>
               )}
             </div>
+
+            <div className="field">
+              <label htmlFor="follow_up_date">Follow-up date</label>
+              <input
+                id="follow_up_date"
+                name="follow_up_date"
+                type="date"
+                value={form.follow_up_date}
+                onChange={handleChange}
+                aria-invalid={Boolean(errors.follow_up_date)}
+              />
+              {errors.follow_up_date ? (
+                <span className="field-error">{errors.follow_up_date}</span>
+              ) : (
+                <span className="field-hint">
+                  Optional — shown on your dashboard when it is due.
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="next_action">Next action</label>
+            <input
+              id="next_action"
+              name="next_action"
+              type="text"
+              placeholder="e.g. Send a follow-up email to the recruiter"
+              value={form.next_action}
+              onChange={handleChange}
+              aria-invalid={Boolean(errors.next_action)}
+              maxLength={200}
+            />
+            {errors.next_action && (
+              <span className="field-error">{errors.next_action}</span>
+            )}
           </div>
 
           <div className="field">

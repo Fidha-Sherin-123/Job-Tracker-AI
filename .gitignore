@@ -4,6 +4,7 @@ __pycache__/
 *.py[cod]
 backend/instance/*.db
 backend/.env
+frontend/.env
 
 # Node
 frontend/node_modules/

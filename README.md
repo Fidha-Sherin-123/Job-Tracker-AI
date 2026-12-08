@@ -3,9 +3,10 @@
 A full-stack job application tracker built with **React + Vite** (frontend),
 **Flask** (backend) and **SQLite** (database).
 
-> Status: **Stage 5 complete** — secure accounts, full job application
-> management, live dashboard charts, an ATS resume analyzer and interview
-> preparation with saved practice progress.
+> Status: **Stage 6 complete** — secure accounts, full job application
+> management, live dashboard charts, an ATS resume analyzer, interview
+> preparation with saved practice progress, CSV export, follow-up reminders
+> and a free deployment guide.
 
 ## Features so far
 
@@ -20,14 +21,17 @@ A full-stack job application tracker built with **React + Vite** (frontend),
 - Live cards: total, applied, interviews, selected, rejected
 - Status breakdown donut chart
 - Applications-per-month bar chart (last 6 months)
+- Follow-ups due panel: overdue, due today and due within 14 days
 - Recent applications list with status badges
 - Friendly empty state for new users
 
 **Job applications**
 - Add, edit and delete applications in a dialog with validation
 - Fields: company, job title, location, salary, application date,
-  status and job description
+  status, job description, next action and follow-up date
 - Statuses: Applied, Interview, Selected, Rejected
+- Follow-up badges in the table (overdue, due today, in N days)
+- **Export CSV** of the current search/filter, ready for Excel
 - Server-side search by company or job title
 - Status filter and combined search/filter
 - Pagination (8 per page)
@@ -89,7 +93,8 @@ JobTrack-AI/
 │   └── venv/                     # Python virtual environment (not committed)
 ├── frontend/
 │   ├── src/
-│   │   ├── api/                  # fetch wrapper, applications, resumes
+│   │   ├── api/                  # fetch wrapper, applications, resumes,
+│   │   │                         # interviews
 │   │   ├── components/           # AppShell, dialogs, StatCard, badges...
 │   │   ├── context/              # AuthContext
 │   │   ├── pages/                # Login, Register, Dashboard,
@@ -101,8 +106,10 @@ JobTrack-AI/
 │   │   ├── constants.js          # Statuses + chart colours
 │   │   ├── main.jsx
 │   │   └── index.css             # Theme variables + shared styles
+│   ├── .env.example              # VITE_API_URL for a deployed backend
 │   ├── vite.config.js            # Dev proxy /api -> Flask
 │   └── package.json
+├── DEPLOYMENT.md                 # Free deploy guide (PythonAnywhere + Netlify)
 ├── .gitignore
 └── README.md
 ```
@@ -155,6 +162,14 @@ Any OpenAI-compatible endpoint works, for example:
 
 If the provider is unreachable, the app falls back to the local analysis and
 shows a short notice instead of an error.
+
+## Deployment
+
+`DEPLOYMENT.md` contains a step-by-step free deployment guide: Flask + SQLite
+on **PythonAnywhere** and the React build on **Netlify** (Render instructions
+included too). In short, set `CORS_ORIGINS` on the backend and `VITE_API_URL`
+on the frontend, then redeploy.
+
 ## API endpoints
 
 | Method | Endpoint                       | Auth | Purpose                            |
@@ -168,7 +183,8 @@ shows a short notice instead of an error.
 | POST   | `/api/applications`            | Yes  | Create an application              |
 | PUT    | `/api/applications/<id>`       | Yes  | Update an application              |
 | DELETE | `/api/applications/<id>`       | Yes  | Delete an application              |
-| GET    | `/api/applications/stats`      | Yes  | Dashboard counters + charts        |
+| GET    | `/api/applications/stats`      | Yes  | Dashboard counters, charts, follow-ups |
+| GET    | `/api/applications/export`     | Yes  | CSV download (same filters as list) |
 | POST   | `/api/resumes/analyze`         | Yes  | Upload a PDF and analyze it        |
 | GET    | `/api/resumes/latest`          | Yes  | Latest saved resume review         |
 | GET    | `/api/interviews`              | Yes  | List sets (supports `?application_id=`) |
@@ -203,3 +219,9 @@ practice progress. `PATCH` expects `{"practiced": [0, 2, 5]}`.
 - The analyzer accepts text-based PDFs only; scanned image PDFs are rejected
   with a clear message.
 - Deleting an application also deletes its saved interview question set.
+- `GET /api/applications/export` returns UTF-8 CSV with a BOM so Excel opens
+  symbols such as £/€ correctly, and respects the current search/status filter.
+- The dashboard shows follow-ups for Applied/Interview applications only;
+  Selected/Rejected ones are treated as finished.
+- Older SQLite databases are upgraded automatically on startup (the two new
+  columns are added without touching existing rows).

@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 from flask import Flask, jsonify
-from sqlalchemy import event, text
+from sqlalchemy import event, inspect, text
 from sqlalchemy.engine import Engine
 
 from config import Config
@@ -23,6 +23,36 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
+
+
+def _migrate_sqlite_schema():
+    """Add columns introduced in later stages to an existing SQLite table.
+
+    ``db.create_all()`` creates missing tables but never alters existing ones,
+    so this keeps older local databases working after an update.
+    """
+    inspector = inspect(db.engine)
+    if "job_applications" not in inspector.get_table_names():
+        return
+
+    columns = {
+        column["name"] for column in inspector.get_columns("job_applications")
+    }
+    statements = []
+    if "next_action" not in columns:
+        statements.append(
+            "ALTER TABLE job_applications "
+            "ADD COLUMN next_action VARCHAR(200) NOT NULL DEFAULT ''"
+        )
+    if "follow_up_date" not in columns:
+        statements.append(
+            "ALTER TABLE job_applications ADD COLUMN follow_up_date DATE"
+        )
+
+    for statement in statements:
+        db.session.execute(text(statement))
+    if statements:
+        db.session.commit()
 
 
 def create_app() -> Flask:
@@ -78,6 +108,7 @@ def create_app() -> Flask:
     # Create tables that do not exist yet (fine for local SQLite development).
     with app.app_context():
         db.create_all()
+        _migrate_sqlite_schema()
 
     return app
 

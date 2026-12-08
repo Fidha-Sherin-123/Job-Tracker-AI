@@ -44,5 +44,14 @@ class Config:
     AI_MODEL = os.getenv("AI_MODEL") or "llama-3.3-70b-versatile"
     AI_TIMEOUT = int(os.getenv("AI_TIMEOUT") or "45")
 
-    # The React dev server is allowed to call this API.
-    CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    # The React dev server is allowed to call this API by default. Add your
+    # deployed frontend origin(s) through the CORS_ORIGINS env variable,
+    # separated by commas, e.g. "https://jobtrack.netlify.app".
+    CORS_ORIGINS = [
+        origin.strip()
+        for origin in (
+            os.getenv("CORS_ORIGINS")
+            or "http://localhost:5173,http://127.0.0.1:5173"
+        ).split(",")
+        if origin.strip()
+    ]

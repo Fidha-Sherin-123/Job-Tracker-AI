@@ -19,6 +19,19 @@ function formatDate(value) {
   })
 }
 
+function followUpWhen(daysUntil) {
+  if (daysUntil < 0) {
+    const days = Math.abs(daysUntil)
+    return {
+      tone: 'overdue',
+      text: days === 1 ? 'Overdue by 1 day' : `Overdue by ${days} days`,
+    }
+  }
+  if (daysUntil === 0) return { tone: 'today', text: 'Due today' }
+  if (daysUntil === 1) return { tone: 'soon', text: 'Due tomorrow' }
+  return { tone: 'soon', text: `In ${daysUntil} days` }
+}
+
 function buildDonutGradient(byStatus, total) {
   if (!total) return '#e2e8f0'
   const segments = []
@@ -228,6 +241,39 @@ export default function Dashboard() {
                   </div>
                 </article>
               </section>
+
+              {stats.follow_ups?.length > 0 && (
+                <section className="panel followup-panel">
+                  <header className="panel-header">
+                    <h2>Follow-ups due</h2>
+                    <span className="panel-sub">Next 14 days</span>
+                  </header>
+                  <ul className="followup-list">
+                    {stats.follow_ups.map((item) => {
+                      const when = followUpWhen(item.days_until)
+                      return (
+                        <li className="followup-item" key={item.id}>
+                          <span className={`followup-when ${when.tone}`}>
+                            {when.text}
+                          </span>
+                          <div className="followup-main">
+                            <strong>{item.company_name}</strong>
+                            <span>
+                              {item.next_action || item.job_title}
+                            </span>
+                          </div>
+                          <div className="followup-side">
+                            <span className="followup-date">
+                              {formatDate(item.follow_up_date)}
+                            </span>
+                            <StatusBadge status={item.status} />
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+              )}
 
               <section className="panel">
                 <header className="panel-header">
