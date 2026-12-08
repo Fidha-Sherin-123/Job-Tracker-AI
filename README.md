@@ -3,9 +3,9 @@
 A full-stack job application tracker built with **React + Vite** (frontend),
 **Flask** (backend) and **SQLite** (database).
 
-> Status: **Stage 4 complete** — secure accounts, full job application
-> management, live dashboard charts and an ATS resume analyzer. Interview
-> preparation comes next.
+> Status: **Stage 5 complete** — secure accounts, full job application
+> management, live dashboard charts, an ATS resume analyzer and interview
+> preparation with saved practice progress.
 
 ## Features so far
 
@@ -48,6 +48,18 @@ A full-stack job application tracker built with **React + Vite** (frontend),
 - Optional AI mode: set an OpenAI-compatible API key and the app uses the
   model automatically, falling back to the local analysis if the provider fails
 
+**Interview preparation**
+- Choose any tracked application to prepare for
+- Technical, behavioural and role-fit questions with answer guidance
+- Questions built from the job description (skills mentioned in the posting)
+- Curated local question bank per role family — **no paid API needed**
+- Optional AI mode generates questions tailored to the exact posting
+- Grouped by category with a progress bar
+- "Show answer guidance" for each question
+- Mark questions as practised; progress is saved per application and restored
+  on reload
+- Regenerate a set at any time (with confirmation, since it clears progress)
+
 ## Project structure
 
 ```
@@ -61,13 +73,16 @@ JobTrack-AI/
 │   ├── models/
 │   │   ├── user.py               # User + password hashing
 │   │   ├── job_application.py    # Job application table
+│   │   ├── interview_session.py  # Saved question sets + practice progress
 │   │   ├── resume_analysis.py    # Saved resume reviews
 │   │   └── token_blocklist.py    # Revoked JWT IDs
 │   ├── routes/
 │   │   ├── auth.py               # /api/auth endpoints
 │   │   ├── applications.py       # CRUD + dashboard statistics
+│   │   ├── interviews.py         # Question sets + practice progress
 │   │   └── resumes.py            # Resume upload + analysis endpoints
 │   ├── services/
+│   │   ├── interview_prep.py     # Local question bank + AI generation
 │   │   └── resume_analyzer.py    # PDF text, local ATS checks, AI provider
 │   ├── instance/                 # jobtrack.db (auto-created, not committed)
 │   ├── uploads/                  # Uploaded resumes, one folder per user
@@ -78,9 +93,10 @@ JobTrack-AI/
 │   │   ├── components/           # AppShell, dialogs, StatCard, badges...
 │   │   ├── context/              # AuthContext
 │   │   ├── pages/                # Login, Register, Dashboard,
-│   │   │                         # Applications, ResumeAnalyzer
+│   │   │                         # Applications, ResumeAnalyzer,
+│   │   │                         # InterviewPrep
 │   │   ├── styles/               # auth, shell, dashboard, applications,
-│   │   │                         # modal, resume
+│   │   │                         # modal, resume, interview
 │   │   ├── App.jsx               # Routes
 │   │   ├── constants.js          # Statuses + chart colours
 │   │   ├── main.jsx
@@ -119,9 +135,10 @@ and all tables are created automatically on the first backend start.
 
 ## AI configuration (optional)
 
-The resume analyzer works out of the box with **no API key** — it uses a local
-heuristic ATS review. To use a real AI model instead, copy `backend/.env.example`
-to `backend/.env` and fill in an OpenAI-compatible provider:
+The resume analyzer and interview prep work out of the box with **no API
+key** — they use a local ATS review and a curated question bank. To use a real
+AI model instead, copy `backend/.env.example` to `backend/.env` and fill in an
+OpenAI-compatible provider:
 
 ```env
 AI_API_KEY=your-key-here
@@ -138,7 +155,6 @@ Any OpenAI-compatible endpoint works, for example:
 
 If the provider is unreachable, the app falls back to the local analysis and
 shows a short notice instead of an error.
-
 ## API endpoints
 
 | Method | Endpoint                       | Auth | Purpose                            |
@@ -155,11 +171,19 @@ shows a short notice instead of an error.
 | GET    | `/api/applications/stats`      | Yes  | Dashboard counters + charts        |
 | POST   | `/api/resumes/analyze`         | Yes  | Upload a PDF and analyze it        |
 | GET    | `/api/resumes/latest`          | Yes  | Latest saved resume review         |
+| GET    | `/api/interviews`              | Yes  | List sets (supports `?application_id=`) |
+| POST   | `/api/interviews`              | Yes  | Generate a set for an application  |
+| GET    | `/api/interviews/<id>`         | Yes  | One saved question set             |
+| PATCH  | `/api/interviews/<id>`         | Yes  | Save practised question numbers    |
 
 Send the token as `Authorization: Bearer <token>`.
 
 `POST /api/resumes/analyze` expects `multipart/form-data` with a `resume` PDF
 file and an optional `target_role` text field.
+
+`POST /api/interviews` expects JSON like `{"application_id": 1}`. There is one
+saved question set per application; posting again regenerates it and resets
+practice progress. `PATCH` expects `{"practiced": [0, 2, 5]}`.
 
 ## Useful commands
 
@@ -178,3 +202,4 @@ file and an optional `target_role` text field.
 - Charts are drawn with plain CSS/SVG, so no paid chart library is needed.
 - The analyzer accepts text-based PDFs only; scanned image PDFs are rejected
   with a clear message.
+- Deleting an application also deletes its saved interview question set.

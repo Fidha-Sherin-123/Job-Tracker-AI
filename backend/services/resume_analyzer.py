@@ -148,7 +148,7 @@ def analyze_resume(text: str, target_role: str = "", ai_config=None):
 # ---------------------------------------------------------------------------
 
 
-def _match_role(target_role: str) -> str:
+def match_role(target_role: str) -> str:
     role = (target_role or "").lower()
     for keywords, canonical in ROLE_PATTERNS:
         if any(keyword in role for keyword in keywords):
@@ -156,7 +156,7 @@ def _match_role(target_role: str) -> str:
     return "General"
 
 
-def _detect_skills(text: str) -> list:
+def detect_skills(text: str) -> list:
     lowered = text.lower()
     found = []
     for skill in SKILL_LIBRARY:
@@ -299,9 +299,9 @@ def _run_ats_checks(text: str, word_count: int):
 
 
 def _analyze_locally(text: str, target_role: str) -> dict:
-    role = _match_role(target_role)
+    role = match_role(target_role)
     role_skills = ROLE_SKILLS[role]
-    found = _detect_skills(text)
+    found = detect_skills(text)
     found_set = set(found)
 
     relevant = [skill for skill in role_skills if skill in found_set]
@@ -445,11 +445,39 @@ def _normalize_ai_result(data):
     }
 
 
-def _analyze_with_ai(text: str, target_role: str, ai_config: dict):
+def call_ai_json(ai_config: dict, system_prompt: str, user_prompt: str) -> dict:
+    """Call an OpenAI-compatible chat endpoint and parse the JSON it returns.
+
+    Shared by the resume analyzer and the interview prep generator. Any
+    network, HTTP or JSON error is raised so the caller can fall back to the
+    local engine.
+    """
     base_url = (ai_config.get("base_url") or "").rstrip("/")
     model = ai_config.get("model") or "llama-3.3-70b-versatile"
     timeout = int(ai_config.get("timeout") or 45)
 
+    response = requests.post(
+        f"{base_url}/chat/completions",
+        headers={
+            "Authorization": f"Bearer {ai_config.get('api_key')}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": 0.2,
+        },
+        timeout=timeout,
+    )
+    response.raise_for_status()
+    content = response.json()["choices"][0]["message"]["content"]
+    return _load_json(content)
+
+
+def _analyze_with_ai(text: str, target_role: str, ai_config: dict):
     role_hint = target_role.strip() or "a general professional role"
     prompt = f"""Analyze this resume for {role_hint}.
 
@@ -476,28 +504,11 @@ Resume text:
 {text[:12000]}
 \"\"\""""
 
-    response = requests.post(
-        f"{base_url}/chat/completions",
-        headers={
-            "Authorization": f"Bearer {ai_config.get('api_key')}",
-            "Content-Type": "application/json",
-        },
-        json={
-            "model": model,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are an experienced ATS resume reviewer. Be honest, "
-                        "specific and concise. Return only valid JSON."
-                    ),
-                },
-                {"role": "user", "content": prompt},
-            ],
-            "temperature": 0.2,
-        },
-        timeout=timeout,
+    return _normalize_ai_result(
+        call_ai_json(
+            ai_config,
+            "You are an experienced ATS resume reviewer. Be honest, "
+            "specific and concise. Return only valid JSON.",
+            prompt,
+        )
     )
-    response.raise_for_status()
-    content = response.json()["choices"][0]["message"]["content"]
-    return _normalize_ai_result(_load_json(content))

@@ -3,6 +3,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import Applications from './pages/Applications'
 import Dashboard from './pages/Dashboard'
+import InterviewPrep from './pages/InterviewPrep'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ResumeAnalyzer from './pages/ResumeAnalyzer'
@@ -35,6 +36,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ResumeAnalyzer />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/interview"
+            element={
+              <ProtectedRoute>
+                <InterviewPrep />
               </ProtectedRoute>
             }
           />

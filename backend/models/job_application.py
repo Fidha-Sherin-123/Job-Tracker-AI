@@ -30,6 +30,11 @@ class JobApplication(db.Model):
     )
 
     user = db.relationship("User", back_populates="applications")
+    interview_sessions = db.relationship(
+        "InterviewSession",
+        back_populates="application",
+        cascade="all, delete-orphan",
+    )
 
     def to_dict(self) -> dict:
         return {

@@ -89,6 +89,22 @@ export default function AppShell({ children }) {
             </svg>
             Resume AI
           </NavLink>
+
+          <NavLink to="/interview" className="nav-item">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.8 8.8 0 0 1-3.8-.9L3 21l1.9-4.8a8.3 8.3 0 0 1-1-4A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z" />
+              <path d="M8 9.5h8M8 13h5" />
+            </svg>
+            Interview prep
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">

@@ -276,18 +276,36 @@
     position: static;
     height: auto;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 10px 16px;
     padding: 14px 18px;
   }
 
+  .sidebar-brand {
+    margin-right: auto;
+  }
+
+  .sidebar-brand span {
+    white-space: nowrap;
+  }
+
   .sidebar-nav {
-    flex: 1;
+    order: 3;
+    flex: 0 0 100%;
     flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sidebar-nav::-webkit-scrollbar {
+    display: none;
   }
 
   .nav-item {
     padding: 9px 12px;
+    white-space: nowrap;
   }
 
   .sidebar-footer {
@@ -304,6 +322,7 @@
   .logout-btn {
     width: auto;
     padding: 9px 12px;
+    white-space: nowrap;
   }
 
   .main {

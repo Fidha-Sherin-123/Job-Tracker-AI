@@ -23,6 +23,13 @@ class User(db.Model):
         lazy="dynamic",
     )
 
+    interview_sessions = db.relationship(
+        "InterviewSession",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        lazy="dynamic",
+    )
+
     analyses = db.relationship(
         "ResumeAnalysis",
         back_populates="user",

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import ApplicationFormDialog from '../components/ApplicationFormDialog'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -308,6 +308,25 @@ export default function Applications() {
                       </td>
                       <td className="actions-col">
                         <div className="row-actions">
+                          <Link
+                            className="icon-btn"
+                            to={`/interview?application=${application.id}`}
+                            aria-label={`Prepare interview for ${application.company_name}`}
+                            title="Interview prep"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.8 8.8 0 0 1-3.8-.9L3 21l1.9-4.8a8.3 8.3 0 0 1-1-4A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z" />
+                              <path d="M9 10h.01M12 10h.01M15 10h.01" />
+                            </svg>
+                          </Link>
                           <button
                             type="button"
                             className="icon-btn"

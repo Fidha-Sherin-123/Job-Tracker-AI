@@ -12,6 +12,7 @@ from extensions import cors, db, jwt
 from models import TokenBlocklist, User
 from routes.applications import applications_bp
 from routes.auth import auth_bp
+from routes.interviews import interviews_bp
 from routes.resumes import resumes_bp
 
 
@@ -39,6 +40,7 @@ def create_app() -> Flask:
     app.register_blueprint(auth_bp)
     app.register_blueprint(applications_bp)
     app.register_blueprint(resumes_bp)
+    app.register_blueprint(interviews_bp)
 
     @jwt.user_lookup_loader
     def load_user(_jwt_header, jwt_data):
