@@ -10,6 +10,7 @@ from sqlalchemy.engine import Engine
 from config import Config
 from extensions import cors, db, jwt
 from models import TokenBlocklist, User
+from routes.applications import applications_bp
 from routes.auth import auth_bp
 
 
@@ -35,6 +36,7 @@ def create_app() -> Flask:
     cors.init_app(app, origins=app.config["CORS_ORIGINS"])
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(applications_bp)
 
     @jwt.user_lookup_loader
     def load_user(_jwt_header, jwt_data):

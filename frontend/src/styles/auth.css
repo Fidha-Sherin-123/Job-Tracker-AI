@@ -154,56 +154,8 @@
   color: var(--slate-500);
 }
 
-/* ---- Form fields ---- */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 18px;
-}
-
-.field label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--slate-700);
-}
-
-.field input {
-  width: 100%;
-  border: 1px solid var(--slate-200);
-  border-radius: 10px;
-  padding: 12px 14px;
-  font-size: 15px;
-  color: var(--slate-900);
-  background: var(--white);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.field input::placeholder {
-  color: var(--slate-400);
-}
-
-.field input:focus {
-  outline: none;
-  border-color: var(--blue-500);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
-}
-
-.field input[aria-invalid='true'] {
-  border-color: #f87171;
-}
-
-.field-error {
-  font-size: 13px;
-  color: var(--danger);
-}
-
-.field-hint {
-  font-size: 12px;
-  color: var(--slate-500);
-}
-
 .auth-form-wrap .btn-primary {
+  width: 100%;
   margin-top: 6px;
 }
 

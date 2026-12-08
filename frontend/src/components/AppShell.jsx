@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import Logo from '../components/Logo'
+import Logo from './Logo'
 import { useAuth } from '../context/AuthContext'
 import '../styles/app.css'
 
@@ -13,31 +13,12 @@ function getInitials(fullName) {
     .join('')
 }
 
-function formatDate(isoDate) {
-  if (!isoDate) return '—'
-  const date = new Date(isoDate)
-  if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleDateString(undefined, {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
-
-export default function Home() {
+export default function AppShell({ children }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [loggingOut, setLoggingOut] = useState(false)
 
   if (!user) return null
-
-  const firstName = user.full_name.split(' ')[0]
-  const today = new Date().toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -72,6 +53,23 @@ export default function Home() {
               <rect x="3" y="16" width="7" height="5" rx="1.5" />
             </svg>
             Dashboard
+          </NavLink>
+
+          <NavLink to="/applications" className="nav-item">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="7" width="18" height="13" rx="2.5" />
+              <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" />
+              <path d="M3 12h18" />
+            </svg>
+            Applications
           </NavLink>
         </nav>
 
@@ -110,42 +108,7 @@ export default function Home() {
         </div>
       </aside>
 
-      <main className="main">
-        <header className="topbar">
-          <div>
-            <p className="eyebrow">Dashboard</p>
-            <h1>Welcome back, {firstName}</h1>
-          </div>
-          <span className="topbar-date">{today}</span>
-        </header>
-
-        <section className="welcome-card">
-          <div>
-            <h2>You are signed in</h2>
-            <p>
-              Your account is secure and ready. Job application tracking,
-              dashboard statistics, resume analysis and interview preparation
-              arrive in the next stages.
-            </p>
-          </div>
-          <span className="pill">Account active</span>
-        </section>
-
-        <section className="info-grid" aria-label="Account details">
-          <article className="info-card">
-            <span>Full name</span>
-            <strong>{user.full_name}</strong>
-          </article>
-          <article className="info-card">
-            <span>Email address</span>
-            <strong>{user.email}</strong>
-          </article>
-          <article className="info-card">
-            <span>Member since</span>
-            <strong>{formatDate(user.created_at)}</strong>
-          </article>
-        </section>
-      </main>
+      <main className="main">{children}</main>
     </div>
   )
 }
