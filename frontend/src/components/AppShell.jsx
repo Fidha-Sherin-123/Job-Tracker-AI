@@ -71,6 +71,24 @@ export default function AppShell({ children }) {
             </svg>
             Applications
           </NavLink>
+
+          <NavLink to="/resume" className="nav-item">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z" />
+              <path d="M14 2v5h5" />
+              <path d="M9 13h6M9 17h4" />
+              <path d="M17.5 3.5 19 2l1.5 1.5L22 2" />
+            </svg>
+            Resume AI
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">

@@ -5,6 +5,7 @@ import Applications from './pages/Applications'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ResumeAnalyzer from './pages/ResumeAnalyzer'
 
 export default function App() {
   return (
@@ -26,6 +27,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Applications />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/resume"
+            element={
+              <ProtectedRoute>
+                <ResumeAnalyzer />
               </ProtectedRoute>
             }
           />

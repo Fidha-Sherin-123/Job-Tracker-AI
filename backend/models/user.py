@@ -23,6 +23,13 @@ class User(db.Model):
         lazy="dynamic",
     )
 
+    analyses = db.relationship(
+        "ResumeAnalysis",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        lazy="dynamic",
+    )
+
     def set_password(self, password: str) -> None:
         """Store a one-way hash, never the plain password."""
         self.password_hash = generate_password_hash(password)

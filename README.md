@@ -3,8 +3,9 @@
 A full-stack job application tracker built with **React + Vite** (frontend),
 **Flask** (backend) and **SQLite** (database).
 
-> Status: **Stage 3 complete** — secure accounts, full job application
-> management and a live dashboard with charts. AI features come next.
+> Status: **Stage 4 complete** — secure accounts, full job application
+> management, live dashboard charts and an ATS resume analyzer. Interview
+> preparation comes next.
 
 ## Features so far
 
@@ -33,34 +34,53 @@ A full-stack job application tracker built with **React + Vite** (frontend),
 - Success/error toasts and delete confirmation
 - Every user only ever sees their own applications
 
+**Resume analyzer**
+- Upload a PDF resume (up to 5 MB) with an optional target role
+- Text is extracted from the PDF on the server
+- ATS score out of 100 with a colour-coded ring
+- Skills detected in the resume and skills still missing for the role
+- ATS checklist (contact details, sections, bullet points, measurable
+  results, length)
+- Strengths list and concrete recommended fixes
+- Latest analysis is saved per user and reloaded automatically
+- **Works offline with no paid API**: a real local heuristic analyzer is the
+  default
+- Optional AI mode: set an OpenAI-compatible API key and the app uses the
+  model automatically, falling back to the local analysis if the provider fails
+
 ## Project structure
 
 ```
 JobTrack-AI/
 ├── backend/
 │   ├── app.py                    # App factory, JWT setup, table creation
-│   ├── config.py                 # Settings, SQLite path, token lifetime
+│   ├── config.py                 # Settings, SQLite path, uploads, AI config
 │   ├── extensions.py             # Shared db / jwt / cors objects
 │   ├── requirements.txt
 │   ├── .env.example              # Copy to .env and change the secrets
 │   ├── models/
 │   │   ├── user.py               # User + password hashing
 │   │   ├── job_application.py    # Job application table
+│   │   ├── resume_analysis.py    # Saved resume reviews
 │   │   └── token_blocklist.py    # Revoked JWT IDs
 │   ├── routes/
 │   │   ├── auth.py               # /api/auth endpoints
-│   │   └── applications.py       # CRUD + dashboard statistics
-│   ├── services/                 # Business logic + AI calls (later)
+│   │   ├── applications.py       # CRUD + dashboard statistics
+│   │   └── resumes.py            # Resume upload + analysis endpoints
+│   ├── services/
+│   │   └── resume_analyzer.py    # PDF text, local ATS checks, AI provider
 │   ├── instance/                 # jobtrack.db (auto-created, not committed)
-│   ├── uploads/                  # Uploaded resumes (later)
+│   ├── uploads/                  # Uploaded resumes, one folder per user
 │   └── venv/                     # Python virtual environment (not committed)
 ├── frontend/
 │   ├── src/
-│   │   ├── api/                  # fetch wrapper + applications API
+│   │   ├── api/                  # fetch wrapper, applications, resumes
 │   │   ├── components/           # AppShell, dialogs, StatCard, badges...
 │   │   ├── context/              # AuthContext
-│   │   ├── pages/                # Login, Register, Dashboard, Applications
-│   │   ├── styles/               # auth, app shell, dashboard, applications, modal
+│   │   ├── pages/                # Login, Register, Dashboard,
+│   │   │                         # Applications, ResumeAnalyzer
+│   │   ├── styles/               # auth, shell, dashboard, applications,
+│   │   │                         # modal, resume
 │   │   ├── App.jsx               # Routes
 │   │   ├── constants.js          # Statuses + chart colours
 │   │   ├── main.jsx
@@ -97,22 +117,49 @@ npm run dev
 Open **http://localhost:5173** and choose **Create an account**. The database
 and all tables are created automatically on the first backend start.
 
+## AI configuration (optional)
+
+The resume analyzer works out of the box with **no API key** — it uses a local
+heuristic ATS review. To use a real AI model instead, copy `backend/.env.example`
+to `backend/.env` and fill in an OpenAI-compatible provider:
+
+```env
+AI_API_KEY=your-key-here
+AI_BASE_URL=https://api.groq.com/openai/v1
+AI_MODEL=llama-3.3-70b-versatile
+AI_TIMEOUT=45
+```
+
+Any OpenAI-compatible endpoint works, for example:
+
+- **Groq** free tier — `https://api.groq.com/openai/v1`
+- **Ollama** running locally — `http://localhost:11434/v1`, with
+  `AI_API_KEY=ollama` and a model you have pulled (e.g. `llama3.2`)
+
+If the provider is unreachable, the app falls back to the local analysis and
+shows a short notice instead of an error.
+
 ## API endpoints
 
-| Method | Endpoint                       | Auth | Purpose                        |
-| ------ | ------------------------------ | ---- | ------------------------------ |
-| GET    | `/api/health`                  | No   | Server + database status       |
-| POST   | `/api/auth/register`           | No   | Create account, return JWT     |
-| POST   | `/api/auth/login`              | No   | Log in, return JWT             |
-| GET    | `/api/auth/me`                 | Yes  | Current user profile           |
-| POST   | `/api/auth/logout`             | Yes  | Revoke the current JWT         |
+| Method | Endpoint                       | Auth | Purpose                            |
+| ------ | ------------------------------ | ---- | ---------------------------------- |
+| GET    | `/api/health`                  | No   | Server + database status           |
+| POST   | `/api/auth/register`           | No   | Create account, return JWT         |
+| POST   | `/api/auth/login`              | No   | Log in, return JWT                 |
+| GET    | `/api/auth/me`                 | Yes  | Current user profile               |
+| POST   | `/api/auth/logout`             | Yes  | Revoke the current JWT             |
 | GET    | `/api/applications`            | Yes  | List (supports `?search=&status=`) |
-| POST   | `/api/applications`            | Yes  | Create an application          |
-| PUT    | `/api/applications/<id>`       | Yes  | Update an application          |
-| DELETE | `/api/applications/<id>`       | Yes  | Delete an application          |
-| GET    | `/api/applications/stats`      | Yes  | Dashboard counters + charts    |
+| POST   | `/api/applications`            | Yes  | Create an application              |
+| PUT    | `/api/applications/<id>`       | Yes  | Update an application              |
+| DELETE | `/api/applications/<id>`       | Yes  | Delete an application              |
+| GET    | `/api/applications/stats`      | Yes  | Dashboard counters + charts        |
+| POST   | `/api/resumes/analyze`         | Yes  | Upload a PDF and analyze it        |
+| GET    | `/api/resumes/latest`          | Yes  | Latest saved resume review         |
 
 Send the token as `Authorization: Bearer <token>`.
+
+`POST /api/resumes/analyze` expects `multipart/form-data` with a `resume` PDF
+file and an optional `target_role` text field.
 
 ## Useful commands
 
@@ -124,7 +171,10 @@ Send the token as `Authorization: Bearer <token>`.
 
 ## Notes
 
-- `venv/`, `node_modules/`, `.env` and the SQLite file are ignored by Git.
-- The `backend/.env` file holds local development secrets and is not committed.
+- `venv/`, `node_modules/`, `.env`, the SQLite file and uploaded resumes are
+  ignored by Git.
+- Uploaded PDFs are stored per user in `backend/uploads/<user id>/`.
 - Tokens expire after 24 hours; logging out revokes the token immediately.
 - Charts are drawn with plain CSS/SVG, so no paid chart library is needed.
+- The analyzer accepts text-based PDFs only; scanned image PDFs are rejected
+  with a clear message.

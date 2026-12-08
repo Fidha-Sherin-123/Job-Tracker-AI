@@ -33,6 +33,16 @@ class Config:
 
     # Folder for uploaded PDF resumes.
     UPLOAD_FOLDER = BASE_DIR / "uploads"
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB upload limit
+
+    # OpenAI-compatible AI provider (Groq, OpenRouter, Ollama, OpenAI...).
+    # Leave AI_API_KEY empty to use the built-in local ATS analyzer.
+    AI_API_KEY = (os.getenv("AI_API_KEY") or "").strip()
+    AI_BASE_URL = (
+        os.getenv("AI_BASE_URL") or "https://api.groq.com/openai/v1"
+    ).rstrip("/")
+    AI_MODEL = os.getenv("AI_MODEL") or "llama-3.3-70b-versatile"
+    AI_TIMEOUT = int(os.getenv("AI_TIMEOUT") or "45")
 
     # The React dev server is allowed to call this API.
     CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]

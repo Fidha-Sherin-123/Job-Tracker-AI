@@ -18,11 +18,19 @@ export function clearToken() {
  * - attaches the JWT token
  * - turns error responses into thrown Error objects
  */
-export async function apiFetch(path, { method = 'GET', body, auth = true } = {}) {
+export async function apiFetch(
+  path,
+  { method = 'GET', body, formData, auth = true } = {}
+) {
   const headers = {}
+  let payload
 
-  if (body !== undefined) {
+  if (formData !== undefined) {
+    // Let the browser set the multipart boundary itself.
+    payload = formData
+  } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
+    payload = JSON.stringify(body)
   }
 
   const token = getToken()
@@ -33,7 +41,7 @@ export async function apiFetch(path, { method = 'GET', body, auth = true } = {})
   const response = await fetch(`/api${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: payload,
   })
 
   const text = await response.text()
